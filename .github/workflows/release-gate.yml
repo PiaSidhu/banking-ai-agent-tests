@@ -10,8 +10,8 @@ on:
   workflow_dispatch:   # lets you run it by hand from the Actions tab
 
 jobs:
-  offline-checks:
-    name: Tools and guardrails (no AI model needed)
+  release-gate:
+    name: Tools, guardrails and recorded AI answers
     runs-on: ubuntu-latest
     steps:
       - name: Get the code
@@ -26,7 +26,9 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: Run the release gate tests
-        run: python -m pytest test_offline.py -v --junitxml=report.xml
+        # test_offline.py: tools and guardrails, no model needed
+        # test_replay.py: the agent's recorded answers, and a check that the recording is up to date
+        run: python -m pytest test_offline.py test_replay.py -v --junitxml=report.xml
 
       - name: Save the test report
         if: always()

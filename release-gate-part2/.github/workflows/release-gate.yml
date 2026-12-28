@@ -1,0 +1,38 @@
+name: AI release gate
+
+# Runs on every push and pull request. If any offline test fails, the run turns red
+# and the change is blocked from release.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:   # lets you run it by hand from the Actions tab
+
+jobs:
+  release-gate:
+    name: Tools, guardrails and recorded AI answers
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install libraries
+        run: pip install -r requirements.txt
+
+      - name: Run the release gate tests
+        # test_offline.py: tools and guardrails, no model needed
+        # test_replay.py: the agent's recorded answers, and a check that the recording is up to date
+        run: python -m pytest test_offline.py test_replay.py -v --junitxml=report.xml
+
+      - name: Save the test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-gate-report
+          path: report.xml
